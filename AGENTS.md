@@ -12,6 +12,7 @@
   (the `-- --directory binding/node` part is essential; without it prebuild looks for CMakeLists.txt at package root and fails)
 - The cmake build dir caches the target arch (`CMAKE_OSX_ARCHITECTURES`). Switching arch requires `rm -rf binding/node/build` — otherwise objects/binary are the wrong arch and `dlopen` fails with "incompatible architecture".
 - Cross-compiling x64 on arm64 macOS overwrites `prebuilds/node/realm.node` with the x64 binary. Preserve/re-extract the arm64 one or local tests break.
+- Linux release binaries use Realm's controlled cross toolchains, not the host system toolchain. Do not set `REALM_LINUX_SYSTEM_TOOLCHAIN` for releases: host-linked binaries inherit the builder's glibc/libstdc++ ABI (Ubuntu 26.04 produced a `GLIBC_2.43` requirement in v12.15.x-v12.16.1). `scripts/verify-linux-node-prebuild.js` gates Linux artifacts at a glibc 2.28 maximum and rejects dynamic libstdc++/libgcc dependencies.
 - bindgen has TWO spec layers: `bindgen/vendor/realm-core/bindgen/spec.yml` (record definitions) AND `bindgen/js_opt_in_spec.yml` (per-record field WHITELIST). Adding a config field requires both — missing the opt-in whitelist silently drops the field from generated marshalling.
 - Manual bindgen generation (when cmake regeneration is in doubt):
   `npx tsx -- bindgen/vendor/realm-core/bindgen/realm-bindgen.ts --spec bindgen/vendor/realm-core/bindgen/spec.yml --spec bindgen/js_spec.yml --opt-in bindgen/js_opt_in_spec.yml --template bindgen/src/templates/node.ts --output <dir>`
@@ -23,7 +24,7 @@
 
 ## Release process
 1. Bump `packages/realm/package.json` version FIRST, commit, then `git tag v<X> && git push fork v<X>` — tag push triggers the only workflow `.github/workflows/hardened-release.yml`.
-2. CI builds ALL platforms fully automated — no manual steps: linux-x64 (ubuntu-latest), linux-arm64 (ubuntu-24.04-arm native, core PATCH 0016 handles it), darwin arm64+x64 (one macos-15 job: native arm64 then x64 cross-compile), windows-x64 (windows-2022 — pinned because cmake-js 6.3.2 doesn't recognize VS2026 on windows-latest). Then packs, creates the release, publishes npm.
+2. CI builds ALL platforms fully automated — no manual steps: linux-x64 and linux-arm64 (both cross-compiled on ubuntu-24.04 x64 with Realm's controlled toolchains), darwin arm64+x64 (one macos-15 job: native arm64 then x64 cross-compile), windows-x64 (windows-2022 — pinned because cmake-js 6.3.2 doesn't recognize VS2026 on windows-latest). Then packs, creates the release, publishes npm.
 3. The release job hard-fails unless all 5 platform tarballs + npm tarball are present — a partial matrix can never produce a release.
 4. Iterate on build failures with `gh workflow run hardened-release.yml --repo lh0x00/realmz --ref feature/storage-engine-hardening` — release/publish jobs are tag-gated, so dispatch runs only build.
 5. npm registry propagation takes minutes after publish — tarball 404s right after publish are normal; wait ~10min before declaring failure. `npm view` also caches aggressively — verify with `curl -s https://registry.npmjs.org/realmz`.

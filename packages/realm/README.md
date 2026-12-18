@@ -212,7 +212,10 @@ rm -rf ~/Library/Developer/Xcode/DerivedData
 
 **Node.js / Electron** — realmz downloads prebuilt binaries from its
 [GitHub releases](https://github.com/lh0x00/realmz/releases) at install time.
-If the download failed (proxy, offline), check that
+The supported Linux baseline for these prebuilds is glibc 2.28 or newer (the
+same floor as official Node.js 18+ Linux binaries); libstdc++ and libgcc are
+linked into the binary rather than required as system libraries. If the
+download failed (proxy, offline), check that
 `node_modules/realmz/prebuilds/node/realm.node` exists; reinstalling with network
 access fixes it.
 

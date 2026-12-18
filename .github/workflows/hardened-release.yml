@@ -21,10 +21,10 @@ jobs:
       matrix:
         include:
           - os: linux
-            runner: ubuntu-latest
+            runner: ubuntu-24.04
             arch: x64
           - os: linux
-            runner: ubuntu-24.04-arm
+            runner: ubuntu-24.04
             arch: arm64
           - os: windows
             runner: windows-2022
@@ -52,7 +52,7 @@ jobs:
 
       - name: Linux environment setup
         if: ${{ runner.os == 'Linux' }}
-        run: sudo apt-get install -y ninja-build
+        run: sudo apt-get install -y ninja-build binutils
 
       - name: Install dependencies
         run: npm ci --ignore-scripts
@@ -61,9 +61,13 @@ jobs:
         run: npm run prebuild-node --workspace realmz
         env:
           PREBUILD_ARCH: ${{ matrix.arch }}
-          REALM_LINUX_SYSTEM_TOOLCHAIN: "1"
+
+      - name: Verify Linux binary portability
+        if: ${{ runner.os == 'Linux' }}
+        run: node scripts/verify-linux-node-prebuild.js packages/realm/prebuilds/node/realm.node ${{ matrix.arch }}
 
       - name: Verify binary loads
+        if: ${{ !(runner.os == 'Linux' && matrix.arch == 'arm64') }}
         # bash for uniform quoting across linux/windows runners; a wrong-arch
         # or missing-dependency binary fails dlopen here instead of reaching
         # the release
