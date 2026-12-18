@@ -20,7 +20,7 @@
 <!-- * Using Realm Core vX.Y.Z -->
 <!-- * Upgraded Realm Core from vX.Y.Z to vA.B.C -->
 
-## 12.16.2 (2026-12-18)
+## 12.16.3 (2026-12-18)
 
 ### Fixed
 * Fixed Linux Node.js prebuilds requiring the glibc and libstdc++ versions of the CI builder. The `linux-x64` and `linux-arm64` prebuilds now use Realm's controlled Linux toolchains, support glibc 2.28 and newer, and statically link libstdc++/libgcc.
@@ -32,6 +32,7 @@
 
 ### Internal
 * Added an ELF ABI portability gate for Linux release artifacts.
+* Build Darwin release binaries on the Intel macOS runner pool because GitHub's arm64 macOS runner pool intermittently fails to acquire hosted runners.
 
 ## 12.15.0 (2025-08-11)
 
