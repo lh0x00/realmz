@@ -24,12 +24,12 @@
 
 ## Release process
 1. Bump `packages/realm/package.json` version FIRST, commit, then `git tag v<X> && git push fork v<X>` — tag push triggers the only workflow `.github/workflows/hardened-release.yml`.
-2. CI builds ALL platforms fully automated — no manual steps: linux-x64 and linux-arm64 (both cross-compiled on ubuntu-24.04 x64 with Realm's controlled toolchains), darwin arm64+x64 (one macos-15 job: native arm64 then x64 cross-compile), windows-x64 (windows-2022 — pinned because cmake-js 6.3.2 doesn't recognize VS2026 on windows-latest). Then packs, creates the release, publishes npm.
+2. CI builds ALL platforms fully automated — no manual steps: linux-x64 and linux-arm64 (both cross-compiled on ubuntu-24.04 x64 with Realm's controlled toolchains), darwin arm64+x64 (one macos-15-intel job: native x64 then arm64 cross-compile), windows-x64 (windows-2022 — pinned because cmake-js 6.3.2 doesn't recognize VS2026 on windows-latest). Then packs, creates the release, publishes npm.
 3. The release job hard-fails unless all 5 platform tarballs + npm tarball are present — a partial matrix can never produce a release.
 4. Iterate on build failures with `gh workflow run hardened-release.yml --repo lh0x00/realmz --ref feature/storage-engine-hardening` — release/publish jobs are tag-gated, so dispatch runs only build.
 5. npm registry propagation takes minutes after publish — tarball 404s right after publish are normal; wait ~10min before declaring failure. `npm view` also caches aggressively — verify with `curl -s https://registry.npmjs.org/realmz`.
 
 ## CI runner labels (as of 2026-12)
-- `macos-14` is RETIRED (2026-11-02) — jobs on it are cancelled within seconds with "'macos-14-arm64-us-default' is not supported". Use `macos-15` (arm64 M1, free for public repos).
+- `macos-14` is RETIRED (2026-11-02) — jobs on it are cancelled within seconds with "'macos-14-arm64-us-default' is not supported". `macos-15`/`macos-26` arm64 runners are free for public repos but intermittently queue for 15 minutes and are cancelled without acquiring a runner; release builds use `macos-15-intel` and cross-compile arm64.
 - `windows-latest` ships VS2026 which cmake-js 6.3.2 can't detect — use `windows-2022`.
 - `ubuntu-24.04-arm` = native arm64 linux, free for public repos.

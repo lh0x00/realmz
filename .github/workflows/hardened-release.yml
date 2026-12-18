@@ -83,11 +83,11 @@ jobs:
           path: packages/realm/prebuilds/realmz-*-napi-*.tar.gz
 
   prebuild-darwin:
-    # One job builds both arches sequentially: arm64 native, then x64
-    # cross-compile. macOS runner capacity is the scarcest resource in the
-    # matrix, so we pay one queue wait instead of two.
+    # One job builds both arches sequentially: x64 native, then arm64
+    # cross-compile. Use the Intel macOS pool because GitHub's arm64 macOS
+    # pool intermittently cancels queued jobs before assigning a runner.
     name: Prebuild darwin arm64+x64
-    runs-on: macos-15
+    runs-on: macos-15-intel
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -108,22 +108,7 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
-      - name: Build arm64 (native)
-        run: npm run prebuild-node --workspace realmz
-        env:
-          PREBUILD_ARCH: arm64
-
-      - name: Verify arm64 binary
-        run: |
-          lipo -info packages/realm/prebuilds/node/realm.node | grep -q arm64
-          node -e "require('$(pwd)/packages/realm/prebuilds/node/realm.node'); console.log('arm64 binary loads OK')"
-
-      - name: Clean build dir for arch switch
-        # cmake caches CMAKE_OSX_ARCHITECTURES in the build dir — reusing it
-        # silently produces objects of the wrong arch
-        run: rm -rf packages/realm/binding/node/build
-
-      - name: Build x64 (cross-compile)
+      - name: Build x64 (native)
         run: npm run prebuild-node --workspace realmz
         env:
           PREBUILD_ARCH: x64
@@ -131,6 +116,21 @@ jobs:
       - name: Verify x64 binary
         run: |
           lipo -info packages/realm/prebuilds/node/realm.node | grep -q x86_64
+          node -e "require('$(pwd)/packages/realm/prebuilds/node/realm.node'); console.log('x64 binary loads OK')"
+
+      - name: Clean build dir for arch switch
+        # cmake caches CMAKE_OSX_ARCHITECTURES in the build dir — reusing it
+        # silently produces objects of the wrong arch
+        run: rm -rf packages/realm/binding/node/build
+
+      - name: Build arm64 (cross-compile)
+        run: npm run prebuild-node --workspace realmz
+        env:
+          PREBUILD_ARCH: arm64
+
+      - name: Verify arm64 binary
+        run: |
+          lipo -info packages/realm/prebuilds/node/realm.node | grep -q arm64
 
       - name: Upload prebuild artifacts
         uses: actions/upload-artifact@v4
