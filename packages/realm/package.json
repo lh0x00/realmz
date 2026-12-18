@@ -1,6 +1,6 @@
 {
   "name": "realmz",
-  "version": "12.16.1",
+  "version": "12.16.2",
   "description": "Realm by MongoDB is an offline-first mobile database: an alternative to SQLite and key-value stores",
   "license": "apache-2.0",
   "homepage": "https://www.mongodb.com/docs/realm/",

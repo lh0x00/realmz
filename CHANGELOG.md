@@ -20,6 +20,19 @@
 <!-- * Using Realm Core vX.Y.Z -->
 <!-- * Upgraded Realm Core from vX.Y.Z to vA.B.C -->
 
+## 12.16.2 (2026-12-18)
+
+### Fixed
+* Fixed Linux Node.js prebuilds requiring the glibc and libstdc++ versions of the CI builder. The `linux-x64` and `linux-arm64` prebuilds now use Realm's controlled Linux toolchains, support glibc 2.28 and newer, and statically link libstdc++/libgcc.
+
+### Compatibility
+* React Native >= v0.71.4
+* Realm Studio v15.0.0.
+* File format: generates Realms with format v24 (reads and upgrades file format v10).
+
+### Internal
+* Added an ELF ABI portability gate for Linux release artifacts.
+
 ## 12.15.0 (2025-08-11)
 
 ### Enhancements
