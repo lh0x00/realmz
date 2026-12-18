@@ -2,6 +2,8 @@ name: hardened-release
 
 on:
   push:
+    branches:
+      - "ci/validate-linux-prebuilds"
     tags:
       - "v*"
   workflow_dispatch:
