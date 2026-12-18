@@ -1,0 +1,58 @@
+name: test-macos-intel
+
+on:
+  push:
+    branches:
+      - "ci/validate-linux-prebuilds"
+
+permissions:
+  contents: read
+
+env:
+  CMAKE_VERSION: "3.27.9"
+
+jobs:
+  darwin:
+    name: Test darwin builds on Intel runner
+    runs-on: macos-15-intel
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          submodules: "recursive"
+
+      - name: Setup node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup CMake
+        uses: jwlawson/actions-setup-cmake@v2
+        with:
+          cmake-version: ${{ env.CMAKE_VERSION }}
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Build x64 (native)
+        run: npm run prebuild-node --workspace realmz
+        env:
+          PREBUILD_ARCH: x64
+
+      - name: Verify x64 binary
+        run: |
+          lipo -info packages/realm/prebuilds/node/realm.node | grep -q x86_64
+          node -e "require('$(pwd)/packages/realm/prebuilds/node/realm.node'); console.log('x64 binary loads OK')"
+
+      - name: Clean build dir for arch switch
+        run: rm -rf packages/realm/binding/node/build
+
+      - name: Build arm64 (cross-compile)
+        run: npm run prebuild-node --workspace realmz
+        env:
+          PREBUILD_ARCH: arm64
+
+      - name: Verify arm64 binary
+        run: |
+          lipo -info packages/realm/prebuilds/node/realm.node | grep -q arm64
