@@ -21,8 +21,8 @@ const { execFileSync } = require("node:child_process");
 
 const [binary, expectedArch] = process.argv.slice(2);
 const architectures = {
-  x64: "x86_64",
-  arm64: "aarch64",
+  x64: { elfMachine: 0x3e, label: "x86_64" },
+  arm64: { elfMachine: 0xb7, label: "aarch64" },
 };
 
 function parseVersion(version) {
@@ -57,15 +57,25 @@ function objdump(args) {
   return execFileSync("objdump", [...args, binary], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 }
 
-const fileHeader = objdump(["-f"]);
 const privateHeader = objdump(["-p"]);
-const archMatch = fileHeader.match(/^architecture:\s*(\S+)/m);
-const actualArch = archMatch && archMatch[1];
+const expectedArchitecture = architectures[expectedArch];
+const elfHeader = Buffer.alloc(20);
+const descriptor = fs.openSync(binary, "r");
+try {
+  fs.readSync(descriptor, elfHeader, 0, elfHeader.length, 0);
+} finally {
+  fs.closeSync(descriptor);
+}
 
-if (actualArch !== architectures[expectedArch]) {
-  console.error(`architecture mismatch: expected ${architectures[expectedArch]}, got ${actualArch || "unknown"}`);
+if (
+  elfHeader.readUInt32BE(0) !== 0x7f454c46 ||
+  elfHeader[5] !== 1 ||
+  elfHeader.readUInt16LE(18) !== expectedArchitecture.elfMachine
+) {
+  console.error(`architecture mismatch: expected a little-endian ELF for ${expectedArchitecture.label}`);
   process.exit(1);
 }
+const actualArch = expectedArchitecture.label;
 
 const maxAllowedGlibc = parseVersion(process.env.REALM_MAX_GLIBC || "2.28");
 const glibcVersions = [...new Set([...privateHeader.matchAll(/\bGLIBC_(\d+(?:\.\d+)+)/g)].map((match) => match[1]))]
